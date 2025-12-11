@@ -125,6 +125,3 @@ I use this repo to revise:
 
 ---
 
-
-
-### 11.3.7 Activity – Public or Private IPv4 Addre
