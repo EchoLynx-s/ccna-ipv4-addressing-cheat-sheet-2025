@@ -124,4 +124,316 @@ I use this repo to revise:
 | 11.10 Practice and Quiz           | VLSM design activities and final review                              |
 
 ---
+## 11.0 Introduction
+
+This module is all about **IPv4 addressing and subnetting**.  
+Even though the world is slowly moving to IPv6, IPv4 is still everywhere in real networks, so being fluent in IPv4 math and design is a core CCNA skill.
+
+By the end of the module I should be comfortable taking a block of IPv4 addresses, slicing it into subnets, and assigning those subnets efficiently in a real design.
+
+### 11.0.1 Why should I take this module?
+
+IPv4 is still the “working language” of many production networks.  
+Network admins are expected to:
+
+- Understand how an IPv4 address is split into **network vs host**.
+- Read and configure **subnet masks** and **prefix lengths**.
+- Break larger address blocks into **smaller subnets** that match business needs.
+
+Subnetting can feel confusing at first, but once the patterns click it becomes just arithmetic.  
+This module uses explanations, examples, Packet Tracer, and labs to build that intuition.
+
+> **My takeaway:** If I can subnet confidently in my head / on paper, I’m much faster at designing, troubleshooting, and talking to other engineers.
+
+### 11.0.2 What will I learn to do in this module?
+
+**Module Title:** IPv4 Addressing  
+**Module Objective:** Calculate IPv4 subnetting schemes that efficiently segment a network.
+
+High-level learning objectives:
+
+- **IPv4 Address Structure**  
+  - Describe how an IPv4 address is built (32 bits) and how those bits are split into **network**, **host**, and the **subnet mask**.
+- **IPv4 Unicast, Broadcast, Multicast**  
+  - Compare how each traffic type behaves and when it’s used.
+- **Types of IPv4 Addresses**  
+  - Explain **public**, **private**, and **reserved / special-use** addresses.
+- **Network Segmentation**  
+  - Explain how subnetting creates multiple smaller networks to improve performance and control.
+- **Subnet an IPv4 Network (/24)**  
+  - Calculate subnets and host ranges for a **/24** network.
+- **Subnet /16 and /8 Prefixes**  
+  - Extend subnetting skills to bigger starting blocks such as **/16** and **/8**.
+- **Subnet to Meet Requirements**  
+  - Given requirements for number of subnets and hosts, design a matching addressing scheme.
+- **Variable Length Subnet Masking (VLSM)**  
+  - Build flexible address plans using different prefix lengths within the same major network.
+- **Structured Design**  
+  - Apply all of the above to implement a complete VLSM addressing scheme in a planned topology.
+
+---
+
+## 11.1 IPv4 Address Structure
+
+This topic introduces how an IPv4 address is laid out in bits and how the **subnet mask / prefix length** tells you which part is the network and which part is the host.
+
+Key skills here:
+
+- Read IPv4 addresses in **binary and dotted decimal**.
+- Identify the **network**, **host**, and **broadcast** addresses for a given subnet.
+- Use **logical AND** to calculate the network address from an IP and mask.
+
+### 11.1.1 Network and Host Portions
+
+An IPv4 address:
+
+- Is **32 bits** long.
+- Is usually shown as four decimal numbers: `192.168.10.10`.
+- Under the hood, each decimal octet is **8 bits** of binary.
+
+The address is logically split into:
+
+- **Network portion** – identifies the subnet the device belongs to.
+- **Host portion** – identifies the specific device within that subnet.
+
+Devices in the **same subnet** share the same **network bits** and have different **host bits**.  
+If two hosts have identical network portions, they are on the same IPv4 network and can talk directly (layer 2) without a router.
+
+> **For myself:** Whenever I see an IPv4 address, I need to think “which bits are network, which bits are host?” – that’s the foundation of everything else.
+
+### 11.1.2 The Subnet Mask
+
+To know where the network part ends and the host part starts, we use a **subnet mask**.
+
+Example configuration:
+
+- IP address: `192.168.10.10`
+- Subnet mask: `255.255.255.0`
+- Default gateway: `192.168.10.1`
+
+The subnet mask:
+
+- Is also **32 bits**, written like `255.255.255.0`.
+- Uses:
+  - **1-bits** to mark the **network portion**.
+  - **0-bits** to mark the **host portion**.
+- Does **not** contain the actual network address by itself; it only defines where to “cut” the address into network vs host.
+
+When a device gets its IPv4 config (manually or via DHCP), the **IP + mask + gateway** together decide:
+
+- Which hosts are considered **local** (same subnet).
+- Which traffic must go to the **gateway** (another subnet).
+
+### 11.1.3 The Prefix Length
+
+Writing masks as dotted decimal can be clumsy, so we often use **prefix length** (slash notation).
+
+- The **prefix length** is the **number of 1-bits** in the subnet mask.
+- Notation: a slash `/` followed by that number, e.g.:
+  - `255.0.0.0` → `/8`
+  - `255.255.0.0` → `/16`
+  - `255.255.255.0` → `/24`
+
+So instead of writing:
+
+- `192.168.10.10 255.255.255.0`
+
+we write:
+
+- `192.168.10.10/24`
+
+In this module, the main focus is on **/24 networks** (`255.255.255.0`), and then extending the same logic to other prefix lengths.
+
+> **Recruiter note:** Being comfortable switching between **mask ↔ prefix length ↔ binary** is expected from a junior network engineer.
+
+### 11.1.4 Determining the Network – Logical AND
+
+To find the **network address** of a host, we use a bitwise operation called **logical AND** between the IPv4 address and the subnet mask.
+
+Logical AND rules (per bit):
+
+- `1 AND 1 = 1`
+- `1 AND 0 = 0`
+- `0 AND 1 = 0`
+- `0 AND 0 = 0`
+
+Steps:
+
+1. Write the **IPv4 address** in binary.
+2. Write the **subnet mask** in binary under it.
+3. AND them **bit by bit**.
+4. The result is the **network address** (in binary, which we convert back to dotted decimal).
+
+Example idea (not full table, just the concept):
+
+- Host IP: `192.168.10.10`
+- Mask: `255.255.255.0` (`/24`)
+- After ANDing, the result is: `192.168.10.0` → the **network address**.
+
+This operation is crucial because:
+
+- Every host uses it internally to decide if another IP is **local** or needs to be sent to the **gateway**.
+- Routers use the **network address** (with prefix length) in their **routing tables**.
+
+> **My mental model:** “Network address = IP AND mask”. When in doubt, convert to binary and AND.
+
+---
+
+### 11.1.5 Video – Network, Host and Broadcast Addresses
+
+The video ties together everything from 11.1.1–11.1.4 and shows how to find:
+
+- The **network address**
+- The **broadcast address**
+- The **first usable host**
+- The **last usable host**
+
+Key rules:
+
+- All devices on the same IPv4 network share the **same network bits**.
+- Within that range:
+  - **Network address** = all host bits are `0`.
+  - **Broadcast address** = all host bits are `1`.
+  - **Usable hosts** = everything **between** those two.
+
+> **Shortcut to remember:**  
+> For any subnet:  
+> `first host = network address + 1`  
+> `last host = broadcast address - 1`
+
+---
+
+### 11.1.6 Network, Host, and Broadcast Addresses
+
+In every IPv4 subnet there are three categories of addresses:
+
+1. **Network address**
+2. **Host addresses**
+3. **Broadcast address**
+
+#### Network address
+
+Represents the **subnet as a whole**, not a single device.
+
+A host belongs to that network if:
+
+- It uses the **same subnet mask**.
+- Its network bits (after ANDing with the mask) match the **network address**.
+- It lives in the same **broadcast domain** as other hosts with that network.
+
+The network address always has **all host bits = 0** and **cannot be assigned** to a device.
+
+Example: `192.168.10.0/24`
+
+- Network portion: `192.168.10`
+- Host portion: `.0` (all zeros) → **network address**
+
+#### Host addresses
+
+These are the addresses that can be assigned to devices (PCs, phones, printers, routers, cameras, etc).
+
+For a given subnet:
+
+- Host bits can be **any combination** except:
+  - **All 0s** (network address)
+  - **All 1s** (broadcast address)
+- All hosts in that subnet:
+  - Share the **same subnet mask**
+  - Share the **same network bits**
+  - Have **unique host bits**
+
+Using the example `192.168.10.0/24`:
+
+- **First usable host:** `192.168.10.1`  
+  - Host bits: all 0s **except** the last bit = 1
+- **Last usable host:** `192.168.10.254`  
+  - Host bits: all 1s **except** the last bit = 0
+- **Usable host range:** `192.168.10.1 – 192.168.10.254`
+
+Any address in that range can be assigned to a device.
+
+#### Broadcast address
+
+Used to send a packet to **all hosts on the subnet** at once.
+
+- Host bits are **all 1s**.
+- Cannot be assigned to a single host.
+
+For `192.168.10.0/24`:
+
+- **Broadcast address:** `192.168.10.255`
+
+> **Mental picture:**  
+> Think of each subnet as a line of addresses:  
+> `[network] [hosts …] [broadcast]`  
+> Only the middle block is usable for devices.
+
+---
+
+### 11.1.7 Activity – ANDing to Determine the Network Address
+
+This interactive activity gives random host IP + subnet mask pairs and asks you to compute the **network address** in:
+
+- Binary
+- Decimal
+
+Steps you practice every time:
+
+1. Convert the **host IP** to binary.
+2. Convert the **subnet mask** to binary.
+3. Perform **bitwise AND** (IP AND mask).
+4. Convert the result back to decimal → **network address**.
+
+Example pattern from the activity:
+
+- Host IP: `172.149.93.78`
+- Mask: `255.255.192.0`
+- Resulting network: `172.149.64.0`
+
+> **Why this matters:**  
+> This is exactly what hosts and routers do internally.  
+> Being able to do it yourself (or at least reason it out) is key for troubleshooting.
+
+---
+
+### 11.1.8 Check Your Understanding – IPv4 Address Structure
+
+Mini-quiz: 5 questions, need ≥ 70% to pass.  
+Here are the **concepts** and **correct answers** I recorded for revision.
+
+> ⚠️ I summarised the questions instead of copying them word-for-word.
+
+**Q1 – Find the network address (10.5.4.100 / 255.255.255.0)**  
+- Network = **10.5.4.0**  
+- Reason: `/24` → first three octets are the network (`10.5.4`), last octet host bits → set to 0.
+
+**Q2 – Find the network address (172.16.4.100 / 255.255.0.0)**  
+- Network = **172.16.0.0**  
+- Reason: `/16` → first two octets are network (`172.16`), last two octets host bits → set to 0.
+
+**Q3 – Same network as 10.5.4.100 / 255.255.255.0 (select all that apply)**  
+Options include addresses like `10.5.100.4`, `10.0.0.98`, `10.5.4.99`, `10.5.0.1`, `10.5.4.1`.
+
+- Network = `10.5.4.0/24`, so valid answers are:
+  - **10.5.4.99**
+  - **10.5.4.1**
+
+**Q4 – Same network as 172.16.4.100 / 255.255.0.0 (select all that apply)**  
+Options include `172.17.4.99`, `172.17.4.1`, `172.18.4.1`, `172.16.4.99`, `172.16.0.1`.
+
+- Network = `172.16.0.0/16`, so valid answers are:
+  - **172.16.4.99**
+  - **172.16.0.1**
+
+**Q5 – Same network as 192.168.1.50 / 255.255.255.0 (select all that apply)**  
+Options include `192.168.2.1`, `192.168.1.100`, `192.168.1.1`, `192.168.0.100`, `192.168.0.1`.
+
+- Network = `192.168.1.0/24`, so valid answers are:
+  - **192.168.1.100**
+  - **192.168.1.1**
+
+> **My checklist for these questions:**
+> 1. Convert the mask to **prefix length** (`/24`, `/16`, etc).  
+> 2. Identify which octets are **network**.  
+> 3. Compare only those octets – if they match, it’s the same subnet.
 
